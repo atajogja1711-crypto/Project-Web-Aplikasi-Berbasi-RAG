@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kelola Dokumen — UNY Smart Assistant (USA-RAG)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-auth="{{ 'true' if auth_required else 'false' }}">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Kembali ke chat">
+    <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="22.5" fill="#0A2A4A" stroke="#F5A623" stroke-width="2"/>
+      <path d="M11 18c4.2-2.2 8.6-2 13 1 4.4-3 8.8-3.2 13-1v15c-4.2-2.2-8.6-2-13 1-4.4-3-8.8-3.2-13-1z" fill="none" stroke="#F5A623" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M24 19v15" stroke="#F5A623" stroke-width="2"/>
+    </svg>
+    <span class="brand-text">
+      <strong>Universitas Negeri Yogyakarta</strong>
+      <span>Admin USA-RAG · Pengelola dokumen</span>
+    </span>
+  </a>
+  <div class="topbar-spacer"></div>
+  <a class="top-link" href="/" style="display:inline-block">Kembali ke chat</a>
+</header>
+
+<main class="admin-wrap">
+  <div>
+    <h1>Kelola dokumen resmi UNY</h1>
+    <p class="lead">Unggah regulasi dan panduan, lalu bangun ulang index agar chatbot menjawab dari dokumen terbaru.</p>
+  </div>
+
+  {% if auth_required %}
+  <div class="token-row">
+    <label for="token">Token admin</label>
+    <input type="password" id="token" placeholder="Masukkan ADMIN_TOKEN" autocomplete="current-password">
+    <button class="btn btn-navy" type="button" id="token-save">Simpan token</button>
+  </div>
+  {% endif %}
+
+  <section class="stats" aria-label="Ringkasan index">
+    <div class="stat"><b id="st-docs">–</b><span>Dokumen terpasang</span></div>
+    <div class="stat"><b id="st-chunks">–</b><span>Total chunk</span></div>
+    <div class="stat"><b class="small" id="st-index">–</b><span>Status index FAISS</span></div>
+    <div class="stat"><b class="small" id="st-model">–</b><span>Model embedding</span></div>
+  </section>
+
+  <section class="card" aria-labelledby="up-title">
+    <h2 id="up-title">Unggah dokumen baru</h2>
+    <form id="upload-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="file">File (PDF, DOCX, TXT)</label>
+          <label class="drop" id="drop" for="file">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A2A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span class="name" id="file-name">Pilih atau seret file ke sini</span>
+            <input type="file" id="file" accept="{{ accept }}">
+          </label>
+        </div>
+        <div class="field">
+          <label for="unit">Unit penerbit</label>
+          <select id="unit" required>
+            {% for u in units %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="category">Kategori dokumen</label>
+          <select id="category" required>
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-gold" type="submit" id="upload-btn">Unggah dan proses</button>
+        <span class="progress-msg" id="upload-msg" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="docs-title">
+    <div class="card-head">
+      <h2 id="docs-title">Dokumen terpasang</h2>
+      <button class="btn btn-navy" type="button" id="refresh">Muat ulang daftar</button>
+    </div>
+    <div class="table-wrap">
+      <table class="docs">
+        <thead>
+          <tr>
+            <th>Nama file</th><th>Unit</th><th>Kategori</th>
+            <th class="num">Chunk</th><th>Tanggal upload</th><th><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody id="docs-body"><tr><td colspan="6" class="empty-row">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="re-title">
+    <div class="card-head">
+      <h2 id="re-title">Index FAISS</h2>
+    </div>
+    <div class="reindex-row">
+      <div>
+        <button class="btn btn-gold" type="button" id="reindex-btn">Re-Index FAISS</button>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="force"> Hitung ulang embedding (abaikan cache)</label>
+      </div>
+      <div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pbar"><i id="pfill"></i></div>
+        <div class="progress-msg" id="pmsg">Belum ada proses berjalan.</div>
+      </div>
+    </div>
+    <ul class="warnings" id="warnings" hidden></ul>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const AUTH = document.body.dataset.auth === "true";
+  const KEY = "usa_admin_token";
+  let pollTimer = null;
+
+  const headers = (extra = {}) => {
+    const t = sessionStorage.getItem(KEY);
+    return t ? { "X-Admin-Token": t, ...extra } : extra;
+  };
+
+  function toast(msg, kind = "") {
+    const t = document.createElement("div");
+    t.className = "toast " + kind;
+    t.textContent = msg;
+    $("#toasts").appendChild(t);
+    setTimeout(() => t.remove(), 5200);
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, { ...opts, headers: headers(opts.headers || {}) });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      toast("Token admin salah atau belum diisi.", "error");
+      const tk = $("#token"); if (tk) tk.focus();
+    }
+    if (!res.ok) throw new Error(data.error || `Kesalahan server (${res.status})`);
+    return data;
+  }
+
+  const fmtDate = (iso) =>
+    new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  function renderStats(s) {
+    $("#st-docs").textContent = s.documents;
+    $("#st-chunks").textContent = s.chunks;
+    $("#st-index").textContent = s.index_ready ? "Siap dipakai" : (s.documents ? "Perlu Re-Index" : "Kosong");
+    $("#st-model").textContent = s.embed_model;
+  }
+
+  async function loadDocs() {
+    const body = $("#docs-body");
+    try {
+      const { documents, stats } = await api("/api/documents");
+      renderStats(stats);
+      body.innerHTML = "";
+      if (!documents.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-row">Belum ada dokumen. Unggah dokumen pertama di atas.</td></tr>';
+        return;
+      }
+      documents.forEach((d) => {
+        const tr = document.createElement("tr");
+        const ext = (d.filename.split(".").pop() || "").toUpperCase().slice(0, 4);
+
+        const tdName = document.createElement("td");
+        const cell = document.createElement("div");
+        cell.className = "file-cell";
+        const badge = document.createElement("span"); badge.className = "ext"; badge.textContent = ext;
+        const nm = document.createElement("span"); nm.textContent = d.filename;
+        cell.append(badge, nm); tdName.appendChild(cell);
+
+        const td = (txt, cls) => { const c = document.createElement("td"); c.textContent = txt; if (cls) c.className = cls; return c; };
+        const tdAct = document.createElement("td");
+        const del = document.createElement("button");
+        del.type = "button"; del.className = "btn btn-ghost"; del.textContent = "Hapus";
+        del.addEventListener("click", () => removeDoc(d, del));
+        tdAct.appendChild(del);
+
+        tr.append(tdName, td(d.unit), td(d.category), td(d.chunk_count, "num"), td(fmtDate(d.uploaded_at)), tdAct);
+        body.appendChild(tr);
+      });
+    } catch (err) {
+      body.innerHTML = "";
+      const tr = document.createElement("tr"), c = document.createElement("td");
+      c.colSpan = 6; c.className = "empty-row"; c.textContent = err.message;
+      tr.appendChild(c); body.appendChild(tr);
+    }
+  }
+
+  async function removeDoc(d, btn) {
+    if (!confirm(`Hapus "${d.filename}"?\nIndex akan dibangun ulang dan dokumen tidak lagi dipakai chatbot.`)) return;
+    btn.disabled = true; btn.textContent = "Menghapus…";
+    try {
+      await api("/api/documents/" + encodeURIComponent(d.id), { method: "DELETE" });
+      toast("Dokumen dihapus dan index diperbarui.", "ok");
+    } catch (err) { toast(err.message, "error"); }
+    loadDocs();
+  }
+
+  /* ----- upload ----- */
+  const fileInput = $("#file");
+  const drop = $("#drop");
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    $("#file-name").textContent = f ? f.name : "Pilih atau seret file ke sini";
+    $("#file-name").classList.toggle("has", !!f);
+  });
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+  drop.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; fileInput.dispatchEvent(new Event("change")); }
+  });
+
+  $("#upload-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = fileInput.files[0];
+    if (!f) { toast("Pilih file terlebih dahulu.", "error"); return; }
+    const fd = new FormData();
+    fd.append("file", f);
+    fd.append("unit", $("#unit").value);
+    fd.append("category", $("#category").value);
+
+    const btn = $("#upload-btn"), msg = $("#upload-msg");
+    btn.disabled = true;
+    msg.textContent = "Mengunggah dan memproses… PDF besar bisa memakan waktu beberapa menit.";
+    try {
+      const { document: doc } = await api("/api/documents", { method: "POST", body: fd });
+      toast(`"${doc.filename}" berhasil diproses (${doc.chunk_count} chunk).`, "ok");
+      $("#upload-form").reset();
+      fileInput.dispatchEvent(new Event("change"));
+      msg.textContent = "";
+      loadDocs();
+    } catch (err) {
+      msg.textContent = "";
+      toast(err.message, "error");
+    } finally { btn.disabled = false; }
+  });
+
+  /* ----- re-index ----- */
+  function renderReindex(s) {
+    $("#pfill").style.width = s.progress + "%";
+    $("#pbar").setAttribute("aria-valuenow", s.progress);
+    $("#pmsg").textContent = (s.error ? "Galat: " + s.error : s.message) + (s.running ? ` (${s.progress}%)` : "");
+    $("#reindex-btn").disabled = s.running;
+    const w = $("#warnings");
+    w.innerHTML = "";
+    (s.warnings || []).forEach((t) => { const li = document.createElement("li"); li.textContent = t; w.appendChild(li); });
+    w.hidden = !(s.warnings && s.warnings.length);
+    if (s.stats) renderStats(s.stats);
+  }
+
+  async function poll() {
+    clearTimeout(pollTimer);
+    try {
+      const s = await api("/api/reindex/status");
+      renderReindex(s);
+      if (s.running) pollTimer = setTimeout(poll, 1000);
+      else loadDocs();
+    } catch (_) { /* biarkan; token mungkin belum diisi */ }
+  }
+
+  $("#reindex-btn").addEventListener("click", async () => {
+    try {
+      await api("/api/reindex", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force: $("#force").checked }),
+      });
+      poll();
+    } catch (err) { toast(err.message, "error"); }
+  });
+
+  $("#refresh").addEventListener("click", loadDocs);
+  if (AUTH) {
+    $("#token").value = sessionStorage.getItem(KEY) || "";
+    $("#token-save").addEventListener("click", () => {
+      sessionStorage.setItem(KEY, $("#token").value.trim());
+      toast("Token disimpan untuk sesi ini.", "ok");
+      loadDocs(); poll();
+    });
+  }
+  loadDocs();
+  poll();
+})();
+</script>
+</body>
+</html>

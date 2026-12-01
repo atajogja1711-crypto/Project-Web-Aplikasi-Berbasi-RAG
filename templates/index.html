@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UNY Smart Assistant (USA-RAG) — Universitas Negeri Yogyakarta</title>
+  <meta name="description" content="Asisten AI layanan akademik dan kemahasiswaan Universitas Negeri Yogyakarta berbasis dokumen resmi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn" id="btn-menu" type="button" aria-label="Buka menu kategori">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+  <a class="brand" href="/" aria-label="UNY Smart Assistant">
+    <!-- Ganti dengan logo resmi UNY: <img src="/static/img/logo-uny.png" height="44" alt="Logo UNY"> -->
+    <img
+  src="{{ url_for('static', filename='img/logo-uny.png') }}"
+  alt="Logo UNY"
+  height="44"
+  style="width: 44px; height: 44px; object-fit: contain; border-radius: 50%;"
+>
+    <span class="brand-text">
+      <strong>Universitas Negeri Yogyakarta</strong>
+      <span>Academic &amp; Student Care AI</span>
+    </span>
+  </a>
+
+  <div class="topbar-spacer"></div>
+  <span class="chip index-chip" id="index-status" role="status"><span class="dot"></span><span id="index-status-text">Memeriksa dokumen…</span></span>
+  <a class="top-link" href="/admin">Kelola dokumen</a>
+  <button class="icon-btn" id="btn-panel" type="button" aria-label="Buka panel sumber referensi">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>
+  </button>
+</header>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <!-- Sidebar kiri -->
+  <aside class="sidebar" id="sidebar" aria-label="Kategori dan tautan kampus">
+    <section class="side-group">
+      <h2 class="side-title">Kategori regulasi</h2>
+      <ul class="cat-list" id="category-list"></ul>
+    </section>
+
+    <section class="side-group">
+      <h2 class="side-title">Sistem kampus resmi</h2>
+      <ul class="link-list" id="quick-links"></ul>
+    </section>
+
+    <p class="side-note">
+      Jawaban hanya bersumber dari dokumen resmi yang diunggah admin UNY. Untuk keputusan penting,
+      pastikan kembali ke BAAK, Kemahasiswaan, atau fakultas Anda.
+    </p>
+  </aside>
+
+  <!-- Area tengah -->
+  <main class="chat" aria-label="Percakapan">
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="chat-inner">
+        <section class="welcome" id="welcome">
+          <h1>Halo, ada yang bisa dibantu seputar kuliah di UNY?</h1>
+          <p>Tanyakan aturan akademik, UKT dan beasiswa, tugas akhir, atau kegiatan kemahasiswaan. Setiap jawaban disertai kutipan dari dokumen resmi.</p>
+          <div class="pills" id="pills" role="group" aria-label="Pertanyaan cepat"></div>
+        </section>
+        <div id="messages" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="scope">Mencari di: <b id="scope-label">Semua Dokumen</b></div>
+        <div class="composer-box">
+          <label class="sr-only" for="msg-input">Tulis pertanyaan</label>
+          <textarea id="msg-input" rows="1" maxlength="1000" placeholder="Tulis pertanyaan, misalnya: syarat cuti akademik"></textarea>
+          <button class="send-btn" id="send-btn" type="submit" aria-label="Kirim pertanyaan" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+        <p class="disclaimer">Enter untuk kirim, Shift+Enter untuk baris baru. Asisten AI dapat keliru; periksa kutipan sumbernya.</p>
+      </form>
+    </div>
+  </main>
+
+  <!-- Panel kanan -->
+  <aside class="panel" id="panel" aria-label="Konteks dan sumber referensi">
+    <div class="panel-head">
+      <h2>Konteks &amp; sumber referensi</h2>
+      <p id="panel-sub">Potongan asli dokumen akan tampil di sini</p>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js"></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>
