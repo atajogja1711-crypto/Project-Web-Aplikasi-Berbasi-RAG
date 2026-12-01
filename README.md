@@ -21,6 +21,4 @@ Di Indonesia, RAG mulai diterapkan pada layanan akademik berbahasa Indonesia. Nu
 repository.upnjatim.ac.id
  +3
 
-[Tambahkan 1–2 kalimat konteks UNY dari sumber resmi, misalnya ragam dokumen regulasi akademik dan layanan kemahasiswaan yang dikelola Rektorat, BAAK, Kemahasiswaan, dan fakultas. Saya tidak menemukan sumber khusus tentang UNY, jadi jangan diisi tanpa rujukan.]
-
 Berdasarkan hal tersebut, penelitian ini mengembangkan UNY Smart Assistant (USA-RAG), chatbot berbasis web yang menjawab pertanyaan mahasiswa hanya dari dokumen resmi Universitas Negeri Yogyakarta. Sistem ini memilah dokumen menurut kategori regulasi (peraturan akademik, beasiswa dan UKT, panduan tugas akhir, serta informasi kemahasiswaan), menyaring hasil pencarian dengan batas jarak vektor agar pertanyaan di luar dokumen tidak dijawab sembarangan, dan menampilkan rujukan sumber beserta kutipan aslinya agar mahasiswa dapat memverifikasi jawaban. Panel admin memungkinkan dokumen diunggah dan diindeks ulang, sehingga jawaban chatbot selalu mengikuti regulasi terbaru.
